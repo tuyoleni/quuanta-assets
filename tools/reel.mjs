@@ -24,7 +24,17 @@ export const reel = async ({ ROOT, names, flag, args, stop, SAFE, browser, bundl
   // ---- voices ----
   const say = async (url, headers, body) => { const go = () => fetch(url, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...headers }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(120000) }); const r = await go(); if (!r.ok) { const t = await r.text(); let m = t; try { const j = JSON.parse(t); m = j.detail?.message ?? j.error?.message ?? t; } catch { /* plain text */ } throw new Error(`the voice service answered ${r.status}: ${String(m).slice(0, 200)}`); } return r; };
   const OPENAI = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer', 'verse']; let known, mute = false; const talker = () => ['espeak-ng', 'espeak'].find((x) => !spawnSync(x, ['--version']).error), voiceless = () => !['darwin', 'win32'].includes(process.platform) && !talker();
-  const voices = async () => (known ??= service === 'elevenlabs' ? (await (await say('https://api.elevenlabs.io/v2/voices?page_size=100', { 'xi-api-key': KEY.elevenlabs })).json()).voices.map((v) => ({ id: v.voice_id, name: v.name, about: Object.values(v.labels ?? {}).join(', ') })) : service === 'openai' ? OPENAI.map((v) => ({ id: v, name: v, about: '' }))
+  const EL_FALLBACK = [
+    { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel', about: 'female, warm, narration' },
+    { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Bella', about: 'female, soft, expressive' },
+    { id: 'MF3mGyEYCl7XYWbV9V6O', name: 'Elli', about: 'female, young, bright' },
+    { id: 'AZnzlk1XvdvUeBnXmlld', name: 'Domi', about: 'female, strong' },
+    { id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam', about: 'male, deep, narration' },
+    { id: 'TxGEqnHWrfWFTfGW9XjX', name: 'Josh', about: 'male, young, warm' },
+    { id: 'ErXwobaYiN019PkySvjV', name: 'Antoni', about: 'male, well-rounded' },
+    { id: 'VR6AewLTigWG4xSOukaG', name: 'Arnold', about: 'male, crisp' },
+  ];
+  const voices = async () => (known ??= service === 'elevenlabs' ? await say('https://api.elevenlabs.io/v2/voices?page_size=100', { 'xi-api-key': KEY.elevenlabs }).then((r) => r.json()).then((j) => j.voices.map((v) => ({ id: v.voice_id, name: v.name, about: Object.values(v.labels ?? {}).join(', ') }))).catch(() => EL_FALLBACK) : service === 'openai' ? OPENAI.map((v) => ({ id: v, name: v, about: '' }))
     : process.platform === 'darwin' ? String(sh('say', ['-v', '?'])).split('\n').map((l) => l.match(/^(.+?)\s{2,}([a-z]{2,3}[_-]\S+)/)).filter(Boolean).map((m) => ({ id: m[1].trim(), name: m[1].trim(), about: m[2] })) : [{ id: '', name: 'default', about: '' }]);
   // how many people a place has when the script doesn't say: a market is full, a home is private
   const crowded = (set, light) => { const T = (set.tags ?? []).join(' ') + ' ' + set.name + ' ' + (set.from ?? ''); const n = /home|bedroom|bathroom|living/.test(T) ? 0 : /market|airport|station/.test(T) ? 14 : set.inside ? 5 : /street|town|city|harbour|festival|stage/.test(T) ? 11 : 5; return light === 'night' ? Math.round(n * 0.55) : n; };

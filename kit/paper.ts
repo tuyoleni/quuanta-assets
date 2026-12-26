@@ -128,7 +128,25 @@ export const drawPerson = (person: Person, act: Acting = {}, look: Style = {}): 
   const H0 = (d: string, col = hair) => P(d, col), at = (u: number, v: number) => `${(cx + u * rx).toFixed(1)} ${(hy + v * ry).toFixed(1)}`, rim = `C${at(1.06, -0.72)} ${at(0.66, -1.07)} ${at(0, -1.07)}S${at(-1.06, -0.72)}`, bumps = (n: number, r: number, from: number, to: number, k = 1) => { let d = ''; const pt = (i: number, q: number) => { const g = from + ((to - from) * i) / n; return `${(cx + Math.cos(g) * rx * q).toFixed(1)} ${(hy + Math.sin(g) * ry * q).toFixed(1)}`; }; for (let i = 1; i <= n; i++) d += `A${r} ${r} 0 0 1 ${pt(i, k)}`; return `M${pt(0, k)}${d}`; };
   let behind = '', over = '';
   if (hs === 'long') behind = H0(`M${at(-1.02, -0.2)}${''}C${at(-1.1, -1.25)} ${at(1.1, -1.25)} ${at(1.02, -0.2)}L${at(1.22, 1.22)}Q${at(0, 1.5)} ${at(-1.22, 1.22)}Z`);
-  if (hs === 'braids' || hs === 'locs') behind = Array.from({ length: 13 }, (_, i) => { const u = -1.14 + (i / 12) * 2.28, l = hs === 'locs' ? 1.02 + (i % 2) * 0.1 : 1.55 + (i % 3) * 0.06, w = hs === 'locs' ? 27 : 21, d = `M${at(u * 0.86, -0.35)}Q${at(u * 1.08, 0.3)} ${at(u * 1.06, l)}`; return line(d, ink, w + L) + line(d, hair, w - L * 0.6) + (hs === 'braids' ? `<path d="${d}" fill="none" stroke="${shade(hair, 1.35)}" stroke-width="${w * 0.45}" stroke-dasharray="4 11"/>` : ''); }).join('');
+  if (hs === 'braids' || hs === 'locs') {
+    const count = hs === 'braids' ? 14 : 12;
+    behind = Array.from({ length: count }, (_, i) => {
+      const f = i / (count - 1);
+      const u = -1.1 + f * 2.2;
+      const sway = Math.sin(i * 1.7) * 0.08;
+      const l = hs === 'locs' ? 1.04 + (i % 2) * 0.12 : 1.38 + Math.sin(f * Math.PI) * 0.24 + (i % 3) * 0.04;
+      const w = hs === 'locs' ? 24 : 18;
+      const topY = back ? -0.92 + Math.abs(u) * 0.24 : -0.35;
+      const d = `M${at(u * (back ? 0.55 : 0.86), topY)}Q${at(u * 1.06 + sway, 0.25)} ${at(u * 1.04 - sway * 0.5, l)}`;
+      const plait = hs === 'braids'
+        ? `<path d="${d}" fill="none" stroke="${shade(hair, 1.28)}" stroke-width="${(w * 0.22).toFixed(1)}" stroke-dasharray="3 10" stroke-linecap="round" opacity=".35"/>`
+        : `<path d="${d}" fill="none" stroke="${shade(hair, 1.25)}" stroke-width="${(w * 0.24).toFixed(1)}" stroke-linecap="round" opacity=".25"/>`;
+      const cuff = (hs === 'braids' && (i === 1 || i === 4 || i === 9 || i === 12))
+        ? `<circle cx="${(cx + (u * 1.04 - sway * 0.5) * rx).toFixed(1)}" cy="${(hy + (l - 0.16) * ry).toFixed(1)}" r="${(w * 0.48).toFixed(1)}" fill="#EAB308" stroke="${ink}" stroke-width="${Math.max(1.5, thin * 0.7).toFixed(1)}"/>`
+        : '';
+      return line(d, ink, w + L) + line(d, hair, w - L * 0.6) + plait + cuff;
+    }).join('');
+  }
   if (hs === 'afro') behind = H0(bumps(17, 44 * hk, Math.PI * 0.86, Math.PI * 2.14, 1.3) + 'Z');
   if (hs === 'bun') behind = E(cx, hy - ry * 1.1, 56, 50, hair);
   const front: Record<string, string> = {
@@ -150,7 +168,7 @@ export const drawPerson = (person: Person, act: Acting = {}, look: Style = {}): 
     scarf: H0(`M${at(1.03, -0.12)}C${at(1.1, -1.12)} ${at(0.6, -1.2)} ${at(0, -1.2)}S${at(-1.1, -1.12)} ${at(-1.03, -0.12)}Q${at(-0.7, -0.52)} ${at(0, -0.58)}Q${at(0.7, -0.52)} ${at(1.03, -0.12)}Z`) + H0(`M${at(-0.08, -1.0)}Q${at(-0.7, -1.62)} ${at(-0.66, -1.12)}Q${at(-0.5, -0.86)} ${at(-0.08, -1.0)}Q${at(0.5, -1.7)} ${at(0.62, -1.2)}Q${at(0.56, -0.88)} ${at(-0.08, -1.0)}Z`, shade(hair, 0.86)) + line(`M${at(-0.86, -0.5)}Q${at(-0.3, -0.92)} ${at(0.86, -0.56)}M${at(-0.7, -0.84)}Q${at(-0.2, -0.76)} ${at(0.3, -0.62)}`, shade(hair, 0.66), thin),
     balding: [-1, 1].map((s) => H0(`M${at(s * 1.03, 0.08)}Q${at(s * 1.14, -0.4)} ${at(s * 0.92, -0.6)}Q${at(s * 0.78, -0.34)} ${at(s * 0.86, 0.06)}Z`)).join(''), bald: '',
   };
-  over = back ? (hs === 'bald' ? '' : H0(`M${at(1.02, 0.36)}${rim} ${at(-1.02, 0.36)}Q${at(-0.6, 0.72)} ${at(0, 0.72)}Q${at(0.6, 0.72)} ${at(1.02, 0.36)}Z`)) : front[hs];
+  over = back ? (hs === 'bald' ? '' : (hs === 'braids' || hs === 'locs') ? H0(`M${at(0.96, -0.2)}${rim} ${at(-0.96, -0.2)}Q${at(0, -0.4)} ${at(0.96, -0.2)}Z`) + behind : H0(`M${at(1.02, 0.36)}${rim} ${at(-1.02, 0.36)}Q${at(-0.6, 0.72)} ${at(0, 0.72)}Q${at(0.6, 0.72)} ${at(1.02, 0.36)}Z`)) : front[hs];
   let hatTop = '';
   if (c.hat && c.hat !== 'none') { const hc = c.hatColor ?? (({ hardhat: '#F4BC22', sunhat: '#DDBB7C', fedora: '#6A4E36', cowboy: '#9A6A3E', chef: '#FFFFFF', police: '#22304E', graduate: '#1E1E24', bucket: '#8A9A5A', helmet: '#D8402E', crown: '#F2BE36' } as Record<string, string>)[c.hat] ?? c.second ?? '#C8322A'), dome = P(`M${at(1.08, -0.34)}C${at(1.1, -1.3)} ${at(0.55, -1.34)} ${at(0, -1.34)}S${at(-1.1, -1.3)} ${at(-1.08, -0.34)}Q${at(0, -0.62)} ${at(1.08, -0.34)}Z`, hc); if (['short', 'afro', 'fade', 'curly', 'swept'].includes(hs)) over = [-1, 1].map((s) => H0(`M${at(s * 1.02, 0.02)}L${at(s * 1.02, -0.42)}L${at(s * 0.84, -0.42)}L${at(s * 0.86, 0)}Z`)).join(''); if (hs === 'afro' || hs === 'bun') behind = '';
     const band = (v0: number, v1: number, col: string, u = 1.1) => P(`M${at(-u, v0)}Q${at(0, v0 - 0.32)} ${at(u, v0)}L${at(u * 0.98, v1)}Q${at(0, v1 - 0.32)} ${at(-u * 0.98, v1)}Z`, col, thin), brim = (u: number, v: number, col = hc) => P(`M${at(-u, v)}Q${at(0, v - 0.54)} ${at(u, v)}Q${at(0, v - 0.02)} ${at(-u, v)}Z`, col);
